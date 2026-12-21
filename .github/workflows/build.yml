@@ -1,0 +1,41 @@
+name: Build Android and web
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK (Android 6+)
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle assembleDebug 2>&1 | tee build-output.log || {
+            details=$(tail -n 60 build-output.log | tr '\n' '|')
+            echo "::error::${details//%/%25}"
+            exit 1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-blocks-android-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package web version
+        run: cd web && zip -r ../pixel-blocks-web.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-blocks-web
+          path: pixel-blocks-web.zip
