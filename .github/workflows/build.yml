@@ -17,7 +17,14 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK (Android 6+)
         working-directory: android
-        run: gradle assembleDebug
+        run: |
+          set -o pipefail
+          gradle assembleDebug 2>&1 | tee build-output.log || {
+            while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done < <(tail -n 35 build-output.log)
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: pixel-blocks-android-apk
