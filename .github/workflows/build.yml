@@ -20,9 +20,8 @@ jobs:
         run: |
           set -o pipefail
           gradle assembleDebug 2>&1 | tee build-output.log || {
-            while IFS= read -r line; do
-              echo "::error::${line//%/%25}"
-            done < <(tail -n 35 build-output.log)
+            details=$(tail -n 60 build-output.log | tr '\n' '|')
+            echo "::error::${details//%/%25}"
             exit 1
           }
       - uses: actions/upload-artifact@v4
